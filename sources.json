@@ -146,7 +146,7 @@
       "imageRule": "",
       "videoSelect": "first",
       "videoEmbed": false,
-      "deepExtractMax": 8,
+      "deepExtractMax": 10,
       "imageMax": 0
     },
     {
@@ -194,9 +194,9 @@
       "imageRule": "",
       "videoSelect": "first",
       "videoEmbed": false,
-      "deepExtractMax": 8,
+      "deepExtractMax": 10,
       "imageMax": 0
-    }
+    },
     {
       "id": "91jingxuan",
       "name": "91精选",
