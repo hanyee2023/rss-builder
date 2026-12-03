@@ -170,28 +170,28 @@
       "proxy": "puppeteer"
     },
     {
-      "id": "xingzi",
-      "name": "杏子",
-      "url": "https://sex8zy7.com/index.php/vodtype/83.html",
-      "description": "列表",
-      "rule": "<a href=\"{%}\" class=\"row\">\n                <ul class=\"container\">\n                    <li>\n                        <img src=\"{*}\" alt=\"{%}\" onerror=\"{*}\">",
+      "id": "baiwan",
+      "name": "百万视频",
+      "url": "https://j01.baiwsp.fun/type/57-.html",
+      "description": "视频",
+      "rule": "<a class=\"poster-card\" href=\"{%}\">\n            <div class=\"poster\"><img src=\"{%}\" alt=\"{%}\" loading=\"lazy\"><span class=\"poster-tag\"></span></div>",
       "options": {
         "stripHtml": true,
         "decodeEntities": true,
         "trimContent": true
       },
       "tpl": {
-        "title": "{%2}",
-        "link": "https://sex8zy7.com{%1}",
-        "content": "{%3}"
+        "title": "{%3}",
+        "link": "https://j01.baiwsp.fun{%1}",
+        "content": "<img src=\"{%2}\" width=\"240\">"
       },
       "maxItems": 15,
       "updateInterval": "daily",
       "proxy": "puppeteer",
       "videoExtract": true,
       "videoUrlTpl": "",
-      "videoRule": "<input type=\"text\" value=\"HD${%}\" class=\"limit\" id=\"{*}\" readonly=\"\" data-address-value=\"\" aria-label=\"HD播放地址\">",
-      "imageRule": "<img id=\"detail-img\" src=\"{%}\" alt=\"{*}\">",
+      "videoRule": "<iframe src=\"{%}\" width=\"100%\" height=\"100%\" {*}></iframe>",
+      "imageRule": "",
       "videoSelect": "first",
       "videoEmbed": false,
       "deepExtractMax": 15,
