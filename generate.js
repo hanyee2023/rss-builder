@@ -926,7 +926,8 @@ function extractVideoAutoAll(html) {
     for (const o of out) {
         if (!o.video) continue;
         const k = o.video.trim();
-        if (seen.has(k)) continue;
+        if (!k || seen.has(k)) continue;
+        if (/^(?:data|blob|javascript):/i.test(k)) continue;
         seen.add(k);
         cleaned.push({ video: decodeHtmlEntities(k), poster: o.poster ? decodeHtmlEntities(o.poster.trim()) : null });
     }
@@ -949,6 +950,7 @@ function extractImagesAuto(html) {
     for (const u of out) {
         const k = (u || '').trim();
         if (!k || seen.has(k)) continue;
+        if (/^(?:data|blob|javascript):/i.test(k)) continue; // 过滤 data URI 等非真实图片地址
         seen.add(k);
         cleaned.push(decodeHtmlEntities(k));
     }
@@ -974,6 +976,88 @@ function findAllImagesInJsonLd(obj, out) {
         if (typeof v === 'string' && /^https?:\/\//.test(v)) out.push(v);
     });
     for (const k of Object.keys(obj)) findAllImagesInJsonLd(obj[k], out);
+}
+
+// ============================================================
+// 后缀名模式：videoRule / imageRule 直接填 "m3u8/mp4"，通篇扫描 HTML 抓取
+// ============================================================
+const VIDEO_EXT_WHITELIST = ['m3u8', 'mp4', 'webm', 'mkv', 'mov', 'mpd', 'flv', 'm4v', 'ts', 'avi'];
+const IMAGE_EXT_WHITELIST = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif', 'bmp', 'svg'];
+
+// 判断规则是不是"纯后缀名单"：m3u8 / MP4 / m3u8,mp4 / .m3u8|.mp4 / m3u8 mp4
+// 命中则返回 ['m3u8','mp4']，否则返回 null（按普通规则处理）
+function parseExtList(rule, whitelist) {
+    if (!rule || typeof rule !== 'string') return null;
+    const s = rule.trim();
+    if (!s) return null;
+    const tokens = s
+        .split(/[\s,，/|、+]+/)
+        .map(t => t.replace(/^\.+/, '').toLowerCase())
+        .filter(Boolean);
+    if (!tokens.length || tokens.length > whitelist.length) return null;
+    if (!tokens.every(t => whitelist.includes(t))) return null;
+    return Array.from(new Set(tokens));
+}
+
+// 通篇扫描 HTML，抓出所有以指定后缀结尾的 URL
+// 兼容：JSON 里的 https:\/\/cdn\/a.m3u8、//cdn.com/a.m3u8、/play/a.m3u8、带查询参数
+function extractUrlsByExt(html, exts, limit = 30) {
+    if (!html || !Array.isArray(exts) || !exts.length) return [];
+    const text = html.replace(/\\\//g, '/'); // 还原 JSON 转义斜杠
+    const extGroup = exts.map(e => e.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+    const re = new RegExp(
+        `(?:https?:)?(?:\\/\\/|\\/)[^\\s"'<>()\\\\|]+?\\.(?:${extGroup})(?:\\?[^\\s"'<>()\\\\|]*)?`,
+        'gi'
+    );
+    const seen = new Set();
+    const out = [];
+    let m;
+    while ((m = re.exec(text)) !== null) {
+        let u = (m[0] || '').trim();
+        if (!u) continue;
+        u = decodeHtmlEntities(u);
+        if (/^(?:data|blob|javascript):/i.test(u)) continue;
+        if (seen.has(u)) continue;
+        seen.add(u);
+        out.push(u);
+        if (out.length >= limit) break;
+    }
+    return out;
+}
+
+// 通篇扫描视频地址，并按"可信度"排序
+// 优先被 HD$/SD$ 这类清晰度前缀标注的地址（很多站点用它标主播放源），其次 m3u8，再看路径特征
+function scanVideoUrls(html, exts) {
+    const list = (Array.isArray(exts) && exts.length) ? exts : ['m3u8', 'mp4', 'flv', 'mpd'];
+    const urls = extractUrlsByExt(html, list, 40);
+    if (urls.length <= 1) return urls;
+
+    const text = html.replace(/\\\//g, '/');
+    const extGroup = list.map(e => e.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+    // 形如 HD$https://...  SD$/play/...  的前缀标注
+    const preRe = new RegExp(
+        `[A-Z]{2,4}\\$((?:https?:)?(?:\\/\\/|\\/)[^\\s"'<>()\\\\|]+?\\.(?:${extGroup})(?:\\?[^\\s"'<>()\\\\|]*)?)`,
+        'gi'
+    );
+    const prefixed = new Set();
+    let m;
+    while ((m = preRe.exec(text)) !== null) {
+        const u = (m[1] || '').trim();
+        if (u) prefixed.add(decodeHtmlEntities(u));
+    }
+
+    const score = (u) => {
+        let s = 0;
+        if (prefixed.has(u)) s += 1000;                       // 被清晰度前缀标注 → 几乎一定是主源
+        if (/\.m3u8(?:\?|$)/i.test(u)) s += 100;              // m3u8 优先于零散 mp4
+        if (/(?:index|play|main|hd|video|movie)/i.test(u)) s += 10;
+        return s;
+    };
+
+    return urls
+        .map((u, i) => ({ u, i, s: score(u) }))
+        .sort((a, b) => (b.s - a.s) || (a.i - b.i))           // 同分保持原出现顺序
+        .map(x => x.u);
 }
 
 // HEAD 请求拿 Content-Length（用于“取文件最大”策略）
@@ -1020,6 +1104,8 @@ async function enrichWithVideoLinks(rows, ctx) {
     const detailTpl = (feed.videoUrlTpl && feed.videoUrlTpl.trim()) ? feed.videoUrlTpl.trim() : (tpl.link || '{%2}');
     const videoSelect = feed.videoSelect || 'first'; // first | largest | all
     const start = Date.now();
+    let diagPrinted = 0; // 只打印前 2 条诊断信息，避免刷屏
+    let imageZeroWarned = false;
     const slice = rows.slice(0, max);
     await mapWithConcurrency(slice, 4, async (row) => {
         if (Date.now() - start > budgetMs) return;
@@ -1032,16 +1118,47 @@ async function enrichWithVideoLinks(rows, ctx) {
 
             // ---- 视频 ----
             let videos = [];
-            if (feed.videoRule && feed.videoRule.trim()) {
+            let videoSource = '';
+            const videoExts = parseExtList(feed.videoRule, VIDEO_EXT_WHITELIST);
+            if (videoExts) {
+                // 后缀模式：videoRule 填 "m3u8/mp4" 之类，通篇扫描，不依赖 HTML 结构
+                videos = scanVideoUrls(detailHtml, videoExts).map(u => ({ video: u, poster: null }));
+                videoSource = `后缀扫描(${videoExts.join('/')})`;
+            } else if (feed.videoRule && feed.videoRule.trim()) {
                 const vr = extractWithRule(detailHtml, feed.videoRule, options);
                 videos = vr.map(r => ({ video: r[0], poster: r[1] || null })).filter(v => v.video);
+                videoSource = '规则';
+                // 规则没命中 → 自动兜底通篇扫描（规则写错、页面结构变了也不会全空）
+                if (!videos.length) {
+                    videos = scanVideoUrls(detailHtml).map(u => ({ video: u, poster: null }));
+                    if (videos.length) videoSource = '规则未命中→自动扫描兜底';
+                }
             } else {
                 videos = extractVideoAutoAll(detailHtml);
+                videoSource = '自动识别';
+                if (!videos.length) {
+                    videos = scanVideoUrls(detailHtml).map(u => ({ video: u, poster: null }));
+                    if (videos.length) videoSource = '自动识别未命中→通篇扫描';
+                }
             }
             videos = videos.map(v => {
                 try { v.video = new URL(v.video, absUrl).href; if (v.poster) v.poster = new URL(v.poster, absUrl).href; } catch (e) {}
                 return v;
             }).filter(v => !!v.video);
+
+            // 抓不到视频时打印诊断：直接告诉你 HTML 里到底有没有视频线索
+            if (!videos.length && diagPrinted < 2) {
+                diagPrinted++;
+                const hasM3u8 = /\.m3u8/i.test(detailHtml);
+                const hasMp4 = /\.mp4/i.test(detailHtml);
+                console.warn(`  [诊断] 未提取到视频 ${absUrl}\n` +
+                    `         HTML 中 .m3u8=${hasM3u8 ? '有' : '无'} .mp4=${hasMp4 ? '有' : '无'} ｜ 当前模式: ${videoSource}`);
+            }
+            // 走自动兜底扫描且命中时，打印一条简短提示（方便确认已生效）
+            if (videos.length && /兜底|通篇扫描/.test(videoSource) && diagPrinted < 2) {
+                diagPrinted++;
+                console.log(`  [自动] ${videoSource}：命中 ${videos.length} 条 → ${videos[0].video}`);
+            }
 
             // m3u8 跳过片头：给地址加 skip 参数（已有参数用 & 连接，已存在 skip 则覆盖）
             const skipIntro = parseInt(feed.skipIntro, 10);
@@ -1068,21 +1185,42 @@ async function enrichWithVideoLinks(rows, ctx) {
             }
 
             // ---- 图片（多张） ----
-            let images = [];
-            if (feed.imageRule && feed.imageRule.trim()) {
-                const ir = extractWithRule(detailHtml, feed.imageRule, options);
-                images = ir.map(r => r[0]).filter(Boolean);
+            // imageMax 语义：0 = 不抓取；留空 / null = 不限制；N > 0 = 最多 N 张
+            const rawImageMax = feed.imageMax;
+            const imageMaxProvided = rawImageMax !== undefined && rawImageMax !== null && String(rawImageMax).trim() !== '';
+            const imageMaxNum = imageMaxProvided ? parseInt(String(rawImageMax).trim(), 10) : NaN;
+            const imageDisabled = imageMaxProvided && imageMaxNum === 0;
+
+            if (imageDisabled) {
+                if (!imageZeroWarned) {
+                    imageZeroWarned = true;
+                    console.log('  [提示] imageMax = 0：已跳过图片抓取（想"不限制"请删掉该字段或留空）');
+                }
             } else {
-                images = extractImagesAuto(detailHtml);
+                let images = [];
+                const imageExts = parseExtList(feed.imageRule, IMAGE_EXT_WHITELIST);
+                if (imageExts) {
+                    // 后缀模式：imageRule 填 "jpg/png" 之类，通篇扫描
+                    images = extractUrlsByExt(detailHtml, imageExts, 300);
+                } else if (feed.imageRule && feed.imageRule.trim()) {
+                    const ir = extractWithRule(detailHtml, feed.imageRule, options);
+                    images = ir.map(r => r[0]).filter(Boolean);
+                    // 规则没命中 → 自动兜底扫描图片后缀（排除图标/logo 这类噪声）
+                    if (!images.length) {
+                        images = extractUrlsByExt(detailHtml, ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif'], 300)
+                            .filter(u => !/(?:logo|icon|avatar|sprite|emoji|button|blank|placeholder|loading)/i.test(u));
+                    }
+                } else {
+                    images = extractImagesAuto(detailHtml);
+                }
+                // 去重，避免重复 <enclosure>
+                const seenImg = new Set();
+                images = images.filter(u => { const k = (u || '').trim(); if (!k || seenImg.has(k)) return false; seenImg.add(k); return true; });
+                images = images.map(u => { try { return new URL(u, absUrl).href; } catch (e) { return u; } }).filter(Boolean);
+                // N > 0 才截断；留空 = 不限制
+                if (Number.isFinite(imageMaxNum) && imageMaxNum > 0) images = images.slice(0, imageMaxNum);
+                if (images.length) row._images = images;
             }
-            // 去重，避免重复 <enclosure>
-            const seenImg = new Set();
-            images = images.filter(u => { const k = (u || '').trim(); if (!k || seenImg.has(k)) return false; seenImg.add(k); return true; });
-            images = images.map(u => { try { return new URL(u, absUrl).href; } catch (e) { return u; } }).filter(Boolean);
-            // 每条目最多图片数（imageMax > 0 时截断，0/留空 = 不限制）
-            const imageMax = parseInt(feed.imageMax, 10);
-            if (imageMax > 0) images = images.slice(0, imageMax);
-            if (images.length) row._images = images;
 
         } catch (e) {
             console.warn(`  二次提取失败（该条目跳过）: ${e.message}`);
@@ -1090,7 +1228,9 @@ async function enrichWithVideoLinks(rows, ctx) {
     });
     const gotV = rows.filter(r => r._video).length;
     const gotI = rows.filter(r => r._images && r._images.length).length;
-    console.log(`  二次提取完成: 视频 ${gotV}/${max} 条, 图片 ${gotI}/${max} 条`);
+    const totalV = rows.reduce((s, r) => s + (r._videos ? r._videos.length : 0), 0);
+    const totalI = rows.reduce((s, r) => s + (r._images ? r._images.length : 0), 0);
+    console.log(`  二次提取完成: 视频 ${gotV}/${max} 条（共 ${totalV} 个地址）, 图片 ${gotI}/${max} 条（共 ${totalI} 张）`);
 }
 
 // 模板特殊令牌：{video} / {poster} / {images} / {firstImage}（仅在启用了二次提取时有值）
@@ -1308,6 +1448,11 @@ if (typeof module !== 'undefined' && module.exports) {
         enrichWithVideoLinks,
         applyTemplate,
         buildRssXml,
+        parseExtList,
+        extractUrlsByExt,
+        scanVideoUrls,
+        VIDEO_EXT_WHITELIST,
+        IMAGE_EXT_WHITELIST,
     };
 }
 
