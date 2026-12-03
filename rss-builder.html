@@ -531,7 +531,15 @@
                     <div class="checkbox-group" style="margin-top: 0;">
                         <label class="checkbox-item">
                             <input type="checkbox" id="videoExtract">
-                            <span>启用二次抓取（跳详情页提取视频/图片真实地址）</span>
+                            <span>启用二次抓取（跳详情页提取真实地址）</span>
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" id="videoOn" checked>
+                            <span>提取视频</span>
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" id="imageOn" checked>
+                            <span>提取图片（地址不对 / 抓成同一张时取消勾选）</span>
                         </label>
                         <label class="checkbox-item">
                             <input type="checkbox" id="videoEmbed">
@@ -543,9 +551,9 @@
                             <label for="deepExtractMax">二次抓取条目数（抓前几个条目的详情页）</label>
                             <input type="number" id="deepExtractMax" value="8" min="1" max="50">
                         </div>
-                        <div class="form-group" style="max-width: 220px;">
-                            <label for="imageMax">每条目最多图片数（0 = 不限制）</label>
-                            <input type="number" id="imageMax" value="0" min="0" max="100">
+                        <div class="form-group" style="max-width: 240px;">
+                            <label for="imageMax">每条目最多图片数（0 = 不抓取，留空 = 不限制）</label>
+                            <input type="number" id="imageMax" placeholder="留空 = 不限制" min="0" max="100">
                         </div>
                         <div class="form-group" style="max-width: 220px;">
                             <label for="videoSelect">多视频处理</label>
@@ -562,10 +570,10 @@
                     </div>
                     <label for="videoUrlTpl">二次抓取地址模板（可选，<strong>默认不用填</strong>）</label>
                     <input type="text" id="videoUrlTpl" placeholder="留空＝使用上方「条目链接模板」，例如：{%1}" style="margin-bottom:6px;">
-                    <label for="videoRule">视频链接规则（可选，留空则自动识别 og:video / JSON-LD / &lt;video&gt;）</label>
-                    <textarea id="videoRule" class="rule-area" placeholder="第1组=视频地址，第2组=封面图，例如：&#10;&lt;meta property=&quot;og:video&quot; content=&quot;{%}&quot;&gt;&#10;或&#10;&lt;video src=&quot;{%}&quot; poster=&quot;{%}&quot;&gt;"></textarea>
-                    <label for="imageRule" style="margin-top:8px;">图片链接规则（可选，留空则自动抓取详情页所有图片，多张=多条 enclosure）</label>
-                    <textarea id="imageRule" class="rule-area" placeholder="第1组=图片地址，例如：&#10;&lt;img src=&quot;{%}&quot; class=&quot;photo&quot;&gt;"></textarea>
+                    <label for="videoRule">视频链接规则（<strong>可直接填后缀名</strong>如 m3u8/mp4，留空则自动识别 og:video / JSON-LD / &lt;video&gt;）</label>
+                    <textarea id="videoRule" class="rule-area" placeholder="【最简单】直接填后缀名，通篇扫描：&#10;m3u8&#10;或&#10;m3u8/mp4"></textarea>
+                    <label for="imageRule" style="margin-top:8px;">图片链接规则（<strong>可直接填后缀名</strong>如 jpg/png，留空则自动抓取详情页所有图片，多张=多条 enclosure）</label>
+                    <textarea id="imageRule" class="rule-area" placeholder="【最简单的用法】直接填后缀名：&#10;jpg/jpeg/png/webp&#10;&#10;【精确匹配】第1组=图片地址：&#10;&lt;img src=&quot;{%}&quot; class=&quot;photo&quot;&gt;"></textarea>
                     <div class="rule-help">
                         <strong>二次抓取跳哪个网址？</strong> 默认就是「列表页·条目链接模板」抓到的每条链接，<span style="color:#d63384;">你不用单独填二次跳转网址</span>；只有列表链接和视频/图片页不是同一地址时，才填上面的「二次抓取地址模板」。<br>
                         <strong>会不会抓错对应条目？</strong> 每条目各自用<strong>自己的链接</strong>跳详情页，抓到的视频/图片天然属于该条目，不会串。<br>
@@ -575,6 +583,11 @@
                         · 图片 ← 二次抓取（可选，多张=多条 &lt;enclosure&gt;）<br>
                         后端逐个抓取详情页，把真实地址写入 RSS 的 <code>&lt;enclosure&gt;</code>；内容模板也可用以下令牌：<br>
                         <code>{video}</code>=视频地址　<code>{poster}</code>=封面　<code>{images}</code>=全部图片（拼成 &lt;img&gt;）　<code>{firstImage}</code>=第一张图片地址（适合做 &lt;video poster&gt;）<br>
+                        <strong>用一次抓取的图片当视频封面：</strong>把列表页规则里图片字段的序号（如 <code>{%4}</code>）直接写进 <code>poster</code>，即可和二次抓取的视频合并进同一个 <code>&lt;description&gt;</code>：<br>
+                        <code style="display:block;background:#fff7e6;border:1px solid #ffe58f;padding:6px 8px;border-radius:4px;margin:4px 0;white-space:pre-wrap;font-size:12px;">&lt;div&gt;{%3}&lt;/div&gt;
+&lt;video src="{video}" poster="{%4}" controls playsinline&gt;&lt;/video&gt;
+&lt;p&gt;&lt;a href="{video}"&gt;播放/下载&lt;/a&gt;&lt;/p&gt;</code>
+                        <code>{%4}</code> 换成你自己的图片字段序号；同时取消勾选上方「提取图片」，就不会再输出多余的图片 <code>&lt;enclosure&gt;</code>。<br>
                         <strong>m3u8 说明：</strong>后端会自动输出 <code>&lt;enclosure type="application/vnd.apple.mpegurl"&gt;</code>，Safari/iOS 可直接播放；Chrome 等浏览器不原生支持 m3u8，建议内容模板里同时放一个可点击的直链。<br>
                         <strong>跳过片头：</strong>填「m3u8 跳过片头秒数」（如 30），后端会给抓到的 m3u8 地址加 <code>?skip=30</code>（已有参数则用 <code>&amp;skip=30</code>），只对 m3u8 生效、mp4 不受影响。<span style="color:#d46b08;">注意：skip 是部分播放器/代理的自定义参数，能否生效取决于你的 RSS 阅读器或播放器是否支持。</span><br>
                         ⚠️ 视频/图片直链由 <strong>GitHub Actions 后台</strong>抓取（浏览器受跨域限制无法在前端抓），<strong>保存后约 1-2 分钟才出现在 RSS</strong>，本页预览不显示。
@@ -908,13 +921,21 @@
             updateInterval: document.getElementById('updateInterval').value,
             proxy: document.getElementById('useProxy').checked ? 'puppeteer' : false,
             videoExtract: document.getElementById('videoExtract').checked,
+            videoOn: document.getElementById('videoOn').checked,
+            imageOn: document.getElementById('imageOn').checked,
             videoUrlTpl: document.getElementById('videoUrlTpl').value.trim(),
             videoRule: document.getElementById('videoRule').value.trim(),
             imageRule: document.getElementById('imageRule').value.trim(),
             videoSelect: document.getElementById('videoSelect').value,
             videoEmbed: document.getElementById('videoEmbed').checked,
             deepExtractMax: parseInt(document.getElementById('deepExtractMax').value, 10) || 8,
-            imageMax: parseInt(document.getElementById('imageMax').value, 10) || 0,
+            // 0 = 不抓取图片；留空 = 不写该字段 = 不限制；N > 0 = 最多 N 张
+            imageMax: (function () {
+                const v = document.getElementById('imageMax').value.trim();
+                if (v === '') return undefined; // undefined 会被 JSON.stringify 自动省略
+                const n = parseInt(v, 10);
+                return Number.isFinite(n) && n >= 0 ? n : undefined;
+            })(),
             skipIntro: parseInt(document.getElementById('skipIntro').value, 10) || 0,
         };
     }

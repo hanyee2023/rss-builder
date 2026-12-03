@@ -1120,7 +1120,9 @@ async function enrichWithVideoLinks(rows, ctx) {
             let videos = [];
             let videoSource = '';
             const videoExts = parseExtList(feed.videoRule, VIDEO_EXT_WHITELIST);
-            if (videoExts) {
+            if (feed.videoOn === false) {
+                videoSource = '已关闭（videoOn=false）';
+            } else if (videoExts) {
                 // 后缀模式：videoRule 填 "m3u8/mp4" 之类，通篇扫描，不依赖 HTML 结构
                 videos = scanVideoUrls(detailHtml, videoExts).map(u => ({ video: u, poster: null }));
                 videoSource = `后缀扫描(${videoExts.join('/')})`;
@@ -1191,7 +1193,12 @@ async function enrichWithVideoLinks(rows, ctx) {
             const imageMaxNum = imageMaxProvided ? parseInt(String(rawImageMax).trim(), 10) : NaN;
             const imageDisabled = imageMaxProvided && imageMaxNum === 0;
 
-            if (imageDisabled) {
+            if (feed.imageOn === false) {
+                if (!imageZeroWarned) {
+                    imageZeroWarned = true;
+                    console.log('  [提示] 已按配置关闭图片抓取（imageOn = false），不输出图片 <enclosure>');
+                }
+            } else if (imageDisabled) {
                 if (!imageZeroWarned) {
                     imageZeroWarned = true;
                     console.log('  [提示] imageMax = 0：已跳过图片抓取（想"不限制"请删掉该字段或留空）');
