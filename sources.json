@@ -410,7 +410,7 @@
       "proxy": "puppeteer",
       "videoExtract": true,
       "videoUrlTpl": "",
-      "videoRule": "<div class=\"link\">\n                {*}\n                <!-- 播放地址开始 -->\n                <input type=\"text\" value=\"HD${%}\" class=\"limit\" id=\"playId1\" readonly=\"\" data-address-value=\"\" aria-label=\"HD播放地址\">\n                <!-- 播放地址结束 -->\n                {*}\n            </div>",
+      "videoRule": "value="HD${%}"",
       "imageRule": "",
       "videoSelect": "first",
       "videoEmbed": false,
