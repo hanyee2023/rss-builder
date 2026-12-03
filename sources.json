@@ -359,6 +359,118 @@
       "videoEmbed": false,
       "deepExtractMax": 15,
       "imageMax": 8
+    },
+    {
+      "id": "youtang",
+      "name": "呦糖社",
+      "url": "https://www.nicesss.com/",
+      "description": "最新资源",
+      "rule": "<h2 class=\"entry-title\"><a target=\"_blank\" href=\"{%}\" title=\"{%}\" rel=\"bookmark\">{*}</a></h2>",
+      "options": {
+        "stripHtml": true,
+        "decodeEntities": true,
+        "trimContent": true
+      },
+      "tpl": {
+        "title": "{%2}",
+        "link": "{%1}",
+        "content": "{%3}"
+      },
+      "maxItems": 10,
+      "updateInterval": "daily",
+      "proxy": "puppeteer",
+      "videoExtract": true,
+      "videoUrlTpl": "",
+      "videoRule": "",
+      "imageRule": "<center><img decoding=\"async\" src=\"{%}\"></center>",
+      "videoSelect": "first",
+      "videoEmbed": false,
+      "deepExtractMax": 10,
+      "imageMax": 4
+    },
+    {
+      "id": "xiurenge",
+      "name": "秀人阁",
+      "url": "https://xiurenwan.cloud/",
+      "description": "秀人",
+      "rule": "<h2 class=\"entry-title\"><a target=\"_blank\" href=\"{%}\" title=\"{%}\" rel=\"bookmark\">{*}</a></h2>",
+      "options": {
+        "stripHtml": true,
+        "decodeEntities": true,
+        "trimContent": true
+      },
+      "tpl": {
+        "title": "{%2}",
+        "link": "{%1}",
+        "content": "{%3}"
+      },
+      "maxItems": 10,
+      "updateInterval": "daily",
+      "proxy": "puppeteer",
+      "videoExtract": true,
+      "videoUrlTpl": "",
+      "videoRule": "",
+      "imageRule": "<a href=\"{%}\" data-fancybox=\"images\" data-caption=\"\"><img {*}></a>",
+      "videoSelect": "first",
+      "videoEmbed": false,
+      "deepExtractMax": 10,
+      "imageMax": 5
+    },
+    {
+      "id": "meirentu",
+      "name": "美人图",
+      "url": "https://meirentu.club/",
+      "description": "美图私拍",
+      "rule": "<a href=\"{%}\"><img class=\"lazyimg\" style=\"opacity:1;display: inline;\" data-src=\"{*}\" alt=\"{*}\" src=\"{*}\"><div class=\"postlist-imagenum\"><span>{*}</span></div></a><div class=\"case_info\"><div class=\"meta-title\">[{*}] {%}</div>",
+      "options": {
+        "stripHtml": true,
+        "decodeEntities": true,
+        "trimContent": true
+      },
+      "tpl": {
+        "title": "{%2}",
+        "link": "https://meirentu.club{%1}",
+        "content": "{%3}"
+      },
+      "maxItems": 10,
+      "updateInterval": "daily",
+      "proxy": "puppeteer",
+      "videoExtract": true,
+      "videoUrlTpl": "",
+      "videoRule": "",
+      "imageRule": "<img style=\"{*}\" src=\"{%}\" alt=\"{*}\">",
+      "videoSelect": "first",
+      "videoEmbed": false,
+      "deepExtractMax": 10,
+      "imageMax": 3
+    },
+    {
+      "id": "laowang",
+      "name": "老王甄选",
+      "url": "https://laowanggebi3333.xyz/",
+      "description": "模特",
+      "rule": "<h2 class=\"post-box-title\">\n\t\t\t<a href=\"{%}\">{%}</a>\n\t\t</h2>",
+      "options": {
+        "stripHtml": true,
+        "decodeEntities": true,
+        "trimContent": true
+      },
+      "tpl": {
+        "title": "{%2}",
+        "link": "https://laowanggebi3333.xyz/{%1}",
+        "content": "{%3}"
+      },
+      "maxItems": 10,
+      "updateInterval": "daily",
+      "proxy": "puppeteer",
+      "videoExtract": true,
+      "videoUrlTpl": "",
+      "videoRule": "",
+      "imageRule": "<img decoding=\"async\" class=\"aligncenter lazy\" id=\"{*}\" src=\"{%}\" alt=\"{*}\">",
+      "videoSelect": "first",
+      "videoEmbed": false,
+      "deepExtractMax": 10,
+      "imageMax": 6
     }
   ]
 }
