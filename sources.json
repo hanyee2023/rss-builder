@@ -169,19 +169,19 @@
       "updateInterval": "6h",
       "proxy": "puppeteer"
     },
-     {
+    {
       "id": "xingzi",
       "name": "杏子",
       "url": "https://sex8zy7.com/index.php/vodtype/83.html",
       "description": "列表",
-      "rule": "<a href=\"{%}\" class=\"row\">\n                <ul class=\"container\">\n                    <li>\n                        <img src=\"{%}\" alt=\"{%}\" onerror=\"{*}\">",
+      "rule": "<a href=\"{%}\" class=\"row\">\n                <ul class=\"container\">\n                    <li>\n                        <img src=\"{*}\" alt=\"{%}\" onerror=\"{*}\">",
       "options": {
         "stripHtml": true,
         "decodeEntities": true,
         "trimContent": true
       },
       "tpl": {
-        "title": "{%3}",
+        "title": "{%2}",
         "link": "https://sex8zy7.com{%1}",
         "content": "{%3}"
       },
@@ -190,12 +190,13 @@
       "proxy": "puppeteer",
       "videoExtract": true,
       "videoUrlTpl": "",
-      "videoRule": "value=\"HD${%1}\"",
+      "videoRule": "<input type=\"text\" value=\"HD${%}\" class=\"limit\" id=\"{*}\" readonly=\"\" data-address-value=\"\" aria-label=\"HD播放地址\">",
       "imageRule": "<img id=\"detail-img\" src=\"{%}\" alt=\"{*}\">",
-      "videoSelect": "largest",
-      "videoEmbed": true,
+      "videoSelect": "first",
+      "videoEmbed": false,
       "deepExtractMax": 15,
-      "imageMax": 1
+      "imageMax": 1,
+      "skipIntro": 26
     },
     {
       "id": "91jingxuan",
