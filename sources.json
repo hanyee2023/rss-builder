@@ -169,33 +169,33 @@
       "updateInterval": "6h",
       "proxy": "puppeteer"
     },
-    {
-      "id": "huahailou",
-      "name": "花海楼",
-      "url": "https://xn--0724-4-u32lw02bsa413rdgipp9csxa.mmo175.shop/?m=list&u=sh&k=short",
-      "description": "短视频",
-      "rule": "<img class=\"thumb-img\" src=\"https://pppp.642p.com/images/{%}/cover.jpg\" alt=\"{%}\" loading=\"lazy\">",
+     {
+      "id": "xingzi",
+      "name": "杏子",
+      "url": "https://sex8zy7.com/index.php/vodtype/83.html",
+      "description": "列表",
+      "rule": "<a href=\"{%}\" class=\"row\">\n                <ul class=\"container\">\n                    <li>\n                        <img src=\"{%}\" alt=\"{%}\" onerror=\"{*}\">",
       "options": {
         "stripHtml": true,
         "decodeEntities": true,
         "trimContent": true
       },
       "tpl": {
-        "title": "{%2}",
-        "link": "https://m3u8.73cdn.com/videos/{%1}/hls/index.m3u8",
-        "content": "视频地址：https://m3u8.73cdn.com/videos/{%1}/hls/index.m3u8\n<br>\n<img src=\"https://pppp.642p.com/images/{%1}/cover.jpg\" width=\"100%\">"
+        "title": "{%3}",
+        "link": "https://sex8zy7.com{%1}",
+        "content": "{%3}"
       },
-      "maxItems": 10,
+      "maxItems": 15,
       "updateInterval": "daily",
       "proxy": "puppeteer",
-      "videoExtract": false,
+      "videoExtract": true,
       "videoUrlTpl": "",
-      "videoRule": "",
-      "imageRule": "",
-      "videoSelect": "first",
-      "videoEmbed": false,
-      "deepExtractMax": 10,
-      "imageMax": 0
+      "videoRule": "<input type=\"text\" value=\"HD${%1}\" class=\"limit\" id=\"playId1\" readonly=\"\" data-address-value=\"\" aria-label=\"{*}\">",
+      "imageRule": "<img id=\"detail-img\" src=\"{%}\" alt=\"{*}\">",
+      "videoSelect": "largest",
+      "videoEmbed": true,
+      "deepExtractMax": 15,
+      "imageMax": 1
     },
     {
       "id": "91jingxuan",
@@ -387,34 +387,6 @@
       "videoEmbed": false,
       "deepExtractMax": 10,
       "imageMax": 4
-    },
-    {
-      "id": "meirentu",
-      "name": "美人图",
-      "url": "https://meirentu.club/",
-      "description": "美图",
-      "rule": "<img class=\"lazyimg\" style=\"opacity:1;display: inline;\" data-src=\"{%}\" alt=\"{%}\" src=\"https://cdn20.mmdb.cc/file/{*}/{%}/{*}.jpg\">",
-      "options": {
-        "stripHtml": true,
-        "decodeEntities": true,
-        "trimContent": true
-      },
-      "tpl": {
-        "title": "{%2}",
-        "link": "https://meirentu.club/pic/{%3}.html",
-        "content": "{%3}"
-      },
-      "maxItems": 10,
-      "updateInterval": "daily",
-      "proxy": "puppeteer",
-      "videoExtract": true,
-      "videoUrlTpl": "",
-      "videoRule": "",
-      "imageRule": "<div><img style=\"min-height:220px\" src=\"{%}\" alt=\"{*}\"><br><br></div>",
-      "videoSelect": "first",
-      "videoEmbed": false,
-      "deepExtractMax": 10,
-      "imageMax": 3
     }
   ]
 }
