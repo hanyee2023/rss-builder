@@ -1043,6 +1043,20 @@ async function enrichWithVideoLinks(rows, ctx) {
                 return v;
             }).filter(v => !!v.video);
 
+            // m3u8 跳过片头：给地址加 skip 参数（已有参数用 & 连接，已存在 skip 则覆盖）
+            const skipIntro = parseInt(feed.skipIntro, 10);
+            if (skipIntro > 0) {
+                videos = videos.map(v => {
+                    if (!/\.m3u8(?:$|\?)/i.test(v.video)) return v;  // 只对 m3u8 生效
+                    try {
+                        const u = new URL(v.video);
+                        u.searchParams.set('skip', String(skipIntro));
+                        v.video = u.toString();
+                    } catch (e) {}
+                    return v;
+                });
+            }
+
             if (videos.length) {
                 let chosen;
                 if (videoSelect === 'all') chosen = videos;
@@ -1079,16 +1093,18 @@ async function enrichWithVideoLinks(rows, ctx) {
     console.log(`  二次提取完成: 视频 ${gotV}/${max} 条, 图片 ${gotI}/${max} 条`);
 }
 
-// 模板特殊令牌：{video} / {poster} / {images}（仅在启用了二次提取时有值）
+// 模板特殊令牌：{video} / {poster} / {images} / {firstImage}（仅在启用了二次提取时有值）
 function applySpecialTokens(str, row) {
     if (!str) return str;
     const video = (row && row._video) || '';
     const poster = (row && row._poster) || '';
     const images = (row && row._images && row._images.length) ? row._images : [];
+    const firstImage = images[0] || '';
     const imagesHtml = images.map(u => `<img src="${u}" style="max-width:100%;margin:6px 0;border-radius:6px;" />`).join('\n');
     return str
         .replace(/\{video\}/g, video)
         .replace(/\{poster\}/g, poster)
+        .replace(/\{firstImage\}/g, firstImage)
         .replace(/\{images\}/g, imagesHtml);
 }
 

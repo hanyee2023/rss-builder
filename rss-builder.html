@@ -555,6 +555,10 @@
                                 <option value="all">全部（多条 enclosure）</option>
                             </select>
                         </div>
+                        <div class="form-group" style="max-width: 220px;">
+                            <label for="skipIntro">m3u8 跳过片头秒数（0 = 不加）</label>
+                            <input type="number" id="skipIntro" value="0" min="0" max="3600">
+                        </div>
                     </div>
                     <label for="videoUrlTpl">二次抓取地址模板（可选，<strong>默认不用填</strong>）</label>
                     <input type="text" id="videoUrlTpl" placeholder="留空＝使用上方「条目链接模板」，例如：{%1}" style="margin-bottom:6px;">
@@ -569,7 +573,10 @@
                         · 标题 ← 条目标题模板　· 链接 ← 条目链接模板<br>
                         · 视频 ← 二次抓取（可选）　· 封面 ← 二次抓取第 2 组（可选）<br>
                         · 图片 ← 二次抓取（可选，多张=多条 &lt;enclosure&gt;）<br>
-                        后端逐个抓取详情页，把真实地址写入 RSS 的 <code>&lt;enclosure&gt;</code>；内容模板也可用 <code>{video}</code> / <code>{poster}</code> / <code>{images}</code> 令牌。<br>
+                        后端逐个抓取详情页，把真实地址写入 RSS 的 <code>&lt;enclosure&gt;</code>；内容模板也可用以下令牌：<br>
+                        <code>{video}</code>=视频地址　<code>{poster}</code>=封面　<code>{images}</code>=全部图片（拼成 &lt;img&gt;）　<code>{firstImage}</code>=第一张图片地址（适合做 &lt;video poster&gt;）<br>
+                        <strong>m3u8 说明：</strong>后端会自动输出 <code>&lt;enclosure type="application/vnd.apple.mpegurl"&gt;</code>，Safari/iOS 可直接播放；Chrome 等浏览器不原生支持 m3u8，建议内容模板里同时放一个可点击的直链。<br>
+                        <strong>跳过片头：</strong>填「m3u8 跳过片头秒数」（如 30），后端会给抓到的 m3u8 地址加 <code>?skip=30</code>（已有参数则用 <code>&amp;skip=30</code>），只对 m3u8 生效、mp4 不受影响。<span style="color:#d46b08;">注意：skip 是部分播放器/代理的自定义参数，能否生效取决于你的 RSS 阅读器或播放器是否支持。</span><br>
                         ⚠️ 视频/图片直链由 <strong>GitHub Actions 后台</strong>抓取（浏览器受跨域限制无法在前端抓），<strong>保存后约 1-2 分钟才出现在 RSS</strong>，本页预览不显示。
                     </div>
                 </div>
@@ -908,6 +915,7 @@
             videoEmbed: document.getElementById('videoEmbed').checked,
             deepExtractMax: parseInt(document.getElementById('deepExtractMax').value, 10) || 8,
             imageMax: parseInt(document.getElementById('imageMax').value, 10) || 0,
+            skipIntro: parseInt(document.getElementById('skipIntro').value, 10) || 0,
         };
     }
 
