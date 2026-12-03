@@ -190,7 +190,7 @@
       "proxy": "puppeteer",
       "videoExtract": true,
       "videoUrlTpl": "",
-      "videoRule": "<input type=\"text\" value=\"HD${%1}\" class=\"limit\" id=\"playId1\" readonly=\"\" data-address-value=\"\" aria-label=\"{*}\">",
+      "videoRule": "value=\"HD${%1}\"",
       "imageRule": "<img id=\"detail-img\" src=\"{%}\" alt=\"{*}\">",
       "videoSelect": "largest",
       "videoEmbed": true,
