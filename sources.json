@@ -402,7 +402,7 @@
       },
       "tpl": {
         "title": "{%3}",
-        "link": "https://sex8zy7.com/index.php/vodplay/{%1}-1-1.html",
+        "link": "https://sex8zy7.com/index.php/vodplay/{%1}.html",
         "content": "<img src=\"{%2}\" width=\"240\">"
       },
       "maxItems": 15,
@@ -410,7 +410,7 @@
       "proxy": "puppeteer",
       "videoExtract": true,
       "videoUrlTpl": "",
-      "videoRule": "<video class=\"{*}\" {*} src=\"{%}\">",
+      "videoRule": "<div class=\"link\">\n                {*}\n                <!-- 播放地址开始 -->\n                <input type=\"text\" value=\"HD${%}\" class=\"limit\" id=\"playId1\" readonly=\"\" data-address-value=\"\" aria-label=\"HD播放地址\">\n                <!-- 播放地址结束 -->\n                {*}\n            </div>",
       "imageRule": "",
       "videoSelect": "first",
       "videoEmbed": false,
