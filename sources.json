@@ -189,13 +189,14 @@
       "updateInterval": "daily",
       "proxy": "puppeteer",
       "videoExtract": true,
+      "videoOn": true,
+      "imageOn": false,
       "videoUrlTpl": "",
       "videoRule": "",
       "imageRule": "",
       "videoSelect": "first",
       "videoEmbed": false,
       "deepExtractMax": 15,
-      "imageMax": 1,
       "skipIntro": 26
     },
     {
@@ -388,35 +389,6 @@
       "videoEmbed": false,
       "deepExtractMax": 10,
       "imageMax": 4
-    },
-    {
-      "id": "xingzi",
-      "name": "杏子",
-      "url": "https://sex8zy7.com/index.php/vodtype/83.html",
-      "description": "列表",
-      "rule": "<a href=\"/index.php/voddetail/{%}.html\" class=\"row\">\n                <ul class=\"container\">\n                    <li>\n                        <img src=\"{%}\" alt=\"{%}\" onerror=\"{*}\">",
-      "options": {
-        "stripHtml": true,
-        "decodeEntities": true,
-        "trimContent": true
-      },
-      "tpl": {
-        "title": "{%3}",
-        "link": "https://sex8zy7.com/index.php/vodplay/{%1}.html",
-        "content": "<img src=\"{%2}\" width=\"240\">"
-      },
-      "maxItems": 15,
-      "updateInterval": "daily",
-      "proxy": "puppeteer",
-      "videoExtract": true,
-      "videoUrlTpl": "",
-      "videoRule": "",
-      "imageRule": "",
-      "videoSelect": "first",
-      "videoEmbed": false,
-      "deepExtractMax": 15,
-      "imageMax": 1,
-      "skipIntro": 26
     }
   ]
 }
