@@ -410,7 +410,7 @@
       "proxy": "puppeteer",
       "videoExtract": true,
       "videoUrlTpl": "",
-      "videoRule": "value="HD${%}"",
+      "videoRule": "",
       "imageRule": "",
       "videoSelect": "first",
       "videoEmbed": false,
