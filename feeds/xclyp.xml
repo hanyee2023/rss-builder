@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
 <channel>
-  <title>XCLYP排行</title>
+  <title>XCLYP</title>
   <link>https://xclyp.com/?lang=zh-CN</link>
-  <description>x下载排行</description>
-  <lastBuildDate>Thu, 26 Nov 2026 07:36:55 GMT</lastBuildDate>
+  <description>X排行</description>
+  <lastBuildDate>Tue, 15 Dec 2026 01:57:33 GMT</lastBuildDate>
   <generator>RSS-Builder/2.0 (Node.js)</generator>
   <language>zh-CN</language>
 </channel>
