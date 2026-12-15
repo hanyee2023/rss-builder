@@ -392,36 +392,6 @@
       "videoEmbed": false,
       "deepExtractMax": 10,
       "imageMax": 4
-    },
-    {
-      "id": "xclyp",
-      "name": "XCLYP",
-      "url": "https://xclyp.com/?lang=zh-CN",
-      "description": "X排行",
-      "rule": "<article class=\"{*}\" data-video-id=\"{*}\" data-sf=\"home\" data-og=\"m\" data-tk=\"{*}\" data-score=\"{*}\" data-vurl=\"{%}\" {*}>\n    <a href=\"https://xclyp.com/v/{*}\" class=\"block overflow-hidden relative bg-ink-700\">\n                    \n            \n            <img src=\"{%}?format={*}\" alt=\"{%}\" loading=\"{*}\" decoding=\"{*}\" fetchpriority=\"{*}\" class=\"{*}\">",
-      "options": {
-        "stripHtml": true,
-        "decodeEntities": true,
-        "trimContent": true
-      },
-      "tpl": {
-        "title": "{%3}",
-        "link": "{%1}",
-        "content": "<video src=\"{%1}\" class=\"relative size-full object-cover\" playsinline=\"\" poster=\"{%2}\"></video>"
-      },
-      "maxItems": 20,
-      "updateInterval": "12h",
-      "proxy": "puppeteer",
-      "videoExtract": false,
-      "videoOn": true,
-      "imageOn": true,
-      "videoUrlTpl": "",
-      "videoRule": "",
-      "imageRule": "",
-      "videoSelect": "first",
-      "videoEmbed": false,
-      "deepExtractMax": 8,
-      "skipIntro": 0
     }
   ]
 }
