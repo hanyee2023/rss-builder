@@ -392,6 +392,37 @@
       "videoEmbed": false,
       "deepExtractMax": 10,
       "imageMax": 4
+    },
+    {
+      "id": "huayanlu",
+      "name": "花颜录",
+      "url": "https://huayanlu.com/xiuren/",
+      "description": "秀人",
+      "rule": "<article class=\"lc-card\" data-article-id=\"{*}\"><a class=\"lc-card-link\" href=\"{%}\">{*}<h2 class=\"lc-card-title\">{%}</h2>",
+      "options": {
+        "stripHtml": true,
+        "decodeEntities": true,
+        "trimContent": true
+      },
+      "tpl": {
+        "title": "{%2}",
+        "link": "https://huayanlu.com{%1}",
+        "content": "{%3}"
+      },
+      "maxItems": 20,
+      "updateInterval": "daily",
+      "proxy": "puppeteer",
+      "videoExtract": true,
+      "videoOn": false,
+      "imageOn": true,
+      "videoUrlTpl": "",
+      "videoRule": "",
+      "imageRule": "<img src=\"{%}\" alt=\"{*}\" width=\"1200\" {*}>",
+      "videoSelect": "first",
+      "videoEmbed": false,
+      "deepExtractMax": 20,
+      "imageMax": 8,
+      "skipIntro": 0
     }
   ]
 }
