@@ -76,10 +76,10 @@
     },
     {
       "id": "91tiktok",
-      "name": "91tiktok",
+      "name": "91TikTok",
       "url": "https://919185.xyz/vids/",
-      "description": "",
-      "rule": "<span itemprop=\"author\" itemscope=\"\" itemtype=\"https://schema.org/Person\"><meta itemprop=\"name\" content=\"lux8pw\"></span><meta itemprop=\"name\" content=\"{%}\"><meta itemprop=\"description\" content=\"{*}\"><meta itemprop=\"duration\" content=\"{*}\"><meta itemprop=\"thumbnailUrl\" content=\"{%}\"><meta itemprop=\"contentUrl\" content=\"{%}\"><meta itemprop=\"uploadDate\" content=\"{*}\">",
+      "description": "短视频",
+      "rule": "<span itemprop=\"author\" itemscope=\"\" itemtype=\"https://schema.org/Person\"><meta itemprop=\"name\" content=\"lux8pw\"><link itemprop=\"url\" href=\"{*}\"></span><meta itemprop=\"name\" content=\"{%}\"><meta itemprop=\"description\" content=\"{*}\"><meta itemprop=\"duration\" content=\"{*}\"><meta itemprop=\"thumbnailUrl\" content=\"{%}\"><meta itemprop=\"contentUrl\" content=\"{%}\"><meta itemprop=\"uploadDate\" content=\"{*}\">",
       "options": {
         "stripHtml": true,
         "decodeEntities": true,
@@ -90,16 +90,19 @@
         "link": "{%3}",
         "content": "<video src=\"{%3}\" class=\"relative size-full object-cover\" playsinline=\"\" poster=\"{%2}\"></video>"
       },
-      "maxItems": 50,
-      "updateInterval": "6h",
+      "maxItems": 10,
+      "updateInterval": "12h",
       "proxy": "puppeteer",
       "videoExtract": false,
+      "videoOn": true,
+      "imageOn": true,
       "videoUrlTpl": "",
       "videoRule": "",
       "imageRule": "",
       "videoSelect": "first",
       "videoEmbed": false,
-      "deepExtractMax": 12
+      "deepExtractMax": 8,
+      "skipIntro": 0
     },
     {
       "id": "xiaohuangniao",
