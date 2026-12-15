@@ -417,12 +417,16 @@
       "imageOn": true,
       "videoUrlTpl": "",
       "videoRule": "",
-      "imageRule": "<img{*}src=\"{%}\"{*}>",
+      "imageRule": "<img src=\"{%}\" alt=\"{*}\" width=\"1200\" {*}>",
+      "imageExtAllow": "webp",
+      "imageExclude": "lc-logo",
       "videoSelect": "first",
       "videoEmbed": false,
+      "mergeToDesc": false,
       "deepExtractMax": 20,
       "imageMax": 8,
-      "skipIntro": 0
+      "skipIntro": 0,
+      "headers": null
     }
   ]
 }
