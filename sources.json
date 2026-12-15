@@ -417,7 +417,7 @@
       "imageOn": true,
       "videoUrlTpl": "",
       "videoRule": "",
-      "imageRule": "<img src=\"{%}\" alt=\"{*}\" width=\"1200\" height=\"1800\" fetchpriority=\"high\" {*}>",
+      "imageRule": "<img src=\"{%}\" alt=\"{*}\" width=\"1200\" height=\"1800\" {*}>",
       "videoSelect": "first",
       "videoEmbed": false,
       "deepExtractMax": 20,
