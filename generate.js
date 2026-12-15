@@ -416,7 +416,7 @@ async function fetchWithPuppeteer(targetUrl) {
         await page.setViewport({ width: 1280, height: 800 });
 
         // 导航并等待网络空闲（JS 执行完成）
-        await page.goto(targetUrl, {
+        const response = await page.goto(targetUrl, {
             waitUntil: 'networkidle2',
             timeout: 30000,
         });
@@ -425,10 +425,18 @@ async function fetchWithPuppeteer(targetUrl) {
         await new Promise(resolve => setTimeout(resolve, 2000));
 
         const html = await page.content();
+        const finalUrl = page.url();
+        const httpStatus = response ? response.status() : '未知';
         await browser.close();
 
         const elapsed = Date.now() - start;
         console.log(`  Puppeteer 抓取完成: ${html.length} 字符, ${elapsed}ms`);
+
+        // 内容过短诊断：直接打印抓到的原文，帮助定位空壳页/拦截页/错误页
+        if (html.length < 800) {
+            console.warn(`  [诊断] HTTP ${httpStatus} | 最终URL: ${finalUrl}`);
+            console.warn(`  [诊断] 抓到的完整内容: ${html.replace(/\s+/g, ' ').slice(0, 800)}`);
+        }
         return html;
     } catch (err) {
         if (browser) await browser.close().catch(() => {});
