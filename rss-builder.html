@@ -390,6 +390,16 @@
                     <div class="info-message">后端 Puppeteer 会根据此地址抓取最新内容，和 F12 结果一致</div>
                 </div>
             </div>
+            <details style="margin-top:10px;">
+                <summary style="cursor:pointer;color:#1677ff;font-size:13px;font-weight:500;">高级：自定义请求头（抓取报 403 / 需要登录 Cookie 时填写）</summary>
+                <div style="margin-top:8px;">
+                    <div class="info-message" style="margin-bottom:6px;">
+                        后端会带上这些请求头访问目标页。JSON 格式，键名区分大小写。常见用途：<code>Referer</code>（防盗链）、<code>Cookie</code>（登录态）、<code>User-Agent</code>。
+                    </div>
+                    <textarea id="customHeaders" class="rule-area" style="min-height:80px;" placeholder='{"Referer": "https://example.com/", "Cookie": "key1=val1; key2=val2"}'></textarea>
+                    <div class="info-message" style="margin-top:4px;">留空＝不发送自定义请求头。填错 JSON 会在生成时报错提示。</div>
+                </div>
+            </details>
             <div class="note">
                 <strong>操作步骤：</strong>
                 <ol>
@@ -518,6 +528,11 @@
                         <span>使用 Puppeteer 渲染（JS 动态网页必选）</span>
                     </label>
                 </div>
+                <div class="form-group" style="margin-top: 8px;">
+                    <label for="fetchProxyUrl">抓取中转代理（可选，403 / IP 被封时填）</label>
+                    <input type="text" id="fetchProxyUrl" placeholder="https://你的worker.workers.dev/fetch?url=">
+                    <div class="info-message">目标页报 403 / forbidden 时，填 Cloudflare Worker 的中转地址（以 <code>/fetch?url=</code> 结尾），让请求从 Cloudflare 的 IP 出去。填了它会自动替代上方的 Puppeteer。</div>
+                </div>
                 <div class="format-note">
                     <strong>如何判断是否需要勾选 Puppeteer？</strong><br>
                     如果网站内容需要 JS 渲染（懒加载图片、SPA 单页应用、瀑布流等），粘贴 F12 源码能提取到内容但后端提取条目为 0 时，必须勾选。<br>
@@ -544,6 +559,10 @@
                         <label class="checkbox-item">
                             <input type="checkbox" id="videoEmbed">
                             <span>在内容中内嵌 &lt;video&gt; 播放器（仅视频）</span>
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" id="mergeToDesc">
+                            <span>把二次抓取的视频/图片也放进 description（与第一次抓取内容合并）</span>
                         </label>
                     </div>
                     <div class="form-row" style="margin-top: 8px;">
@@ -789,9 +808,10 @@
         let escapedRule = rule
             .replace(/[-\/\\^$*+.?()|[\]{}]/g, '\\$&');
 
+        // {*} 和 {%} 都不跨越 '>'，防止跨标签借属性导致误提取小图/缩略图
         const regStr = escapedRule
-            .replace(/\\\{\\\*\\\}/g, '[\\s\\S]*?')
-            .replace(/\\\{%\\\}/g, '([\\s\\S]*?)');
+            .replace(/\\\{\\\*\\\}/g, '[^>]*?')
+            .replace(/\\\{%\\\}/g, '([^>]*?)');
 
         // 安全限制：规则太长时拒绝执行
         if (regStr.length > 10000) {
@@ -901,6 +921,21 @@
         if (!rule) { alert('请先填写第二步「提取规则」'); return null; }
         if (state.extractedData.length === 0) { alert('请先点击「提取内容」验证规则能提取到条目'); return null; }
 
+        // 自定义请求头（可选）：解析 JSON，格式错误则提示并中止
+        let customHeaders = null;
+        const headersText = document.getElementById('customHeaders').value.trim();
+        if (headersText) {
+            try {
+                customHeaders = JSON.parse(headersText);
+                if (typeof customHeaders !== 'object' || Array.isArray(customHeaders)) {
+                    throw new Error('必须是 JSON 对象');
+                }
+            } catch (e) {
+                alert('自定义请求头格式错误，请检查 JSON：' + e.message);
+                return null;
+            }
+        }
+
         return {
             id: document.getElementById('feedId').value.trim() || 'feed-' + Date.now().toString(36),
             name: document.getElementById('rssTitle').value.trim() || 'RSS Feed',
@@ -919,7 +954,12 @@
             },
             maxItems: parseInt(document.getElementById('maxItems').value, 10) || 50,
             updateInterval: document.getElementById('updateInterval').value,
-            proxy: document.getElementById('useProxy').checked ? 'puppeteer' : false,
+            // 优先级：自定义中转代理 URL > Puppeteer > 直连
+            proxy: (function () {
+                const proxyUrl = document.getElementById('fetchProxyUrl').value.trim();
+                if (proxyUrl) return proxyUrl.replace(/\/+$/, '');
+                return document.getElementById('useProxy').checked ? 'puppeteer' : false;
+            })(),
             videoExtract: document.getElementById('videoExtract').checked,
             videoOn: document.getElementById('videoOn').checked,
             imageOn: document.getElementById('imageOn').checked,
@@ -928,6 +968,7 @@
             imageRule: document.getElementById('imageRule').value.trim(),
             videoSelect: document.getElementById('videoSelect').value,
             videoEmbed: document.getElementById('videoEmbed').checked,
+            mergeToDesc: document.getElementById('mergeToDesc').checked,
             deepExtractMax: parseInt(document.getElementById('deepExtractMax').value, 10) || 8,
             // 0 = 不抓取图片；留空 = 不写该字段 = 不限制；N > 0 = 最多 N 张
             imageMax: (function () {
@@ -937,6 +978,7 @@
                 return Number.isFinite(n) && n >= 0 ? n : undefined;
             })(),
             skipIntro: parseInt(document.getElementById('skipIntro').value, 10) || 0,
+            headers: customHeaders, // null 会被 JSON.stringify 保留为 null，后端按无自定义头处理
         };
     }
 
