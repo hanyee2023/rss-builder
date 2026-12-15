@@ -1025,6 +1025,8 @@ function extractImagesAuto(html) {
         const k = (u || '').trim();
         if (!k || seen.has(k)) continue;
         if (/^(?:data|blob|javascript):/i.test(k)) continue; // 过滤 data URI 等非真实图片地址
+        // 过滤站点固定噪声：logo / 图标 / 头像 / 占位图等（例如 logo-huayanlu.png）
+        if (/(?:logo|icon|avatar|sprite|emoji|button|blank|placeholder|loading|default|common)/i.test(k)) continue;
         seen.add(k);
         cleaned.push(decodeHtmlEntities(k));
     }
@@ -1299,6 +1301,19 @@ async function enrichWithVideoLinks(rows, ctx) {
                 const seenImg = new Set();
                 images = images.filter(u => { const k = (u || '').trim(); if (!k || seenImg.has(k)) return false; seenImg.add(k); return true; });
                 images = images.map(u => { try { return new URL(u, absUrl).href; } catch (e) { return u; } }).filter(Boolean);
+                // 后缀白名单：imageExtAllow 填 "webp" 就只保留 webp；可填 "webp/jpg/png"
+                const allowExts = parseExtList(feed.imageExtAllow, IMAGE_EXT_WHITELIST);
+                if (allowExts) {
+                    images = images.filter(u => {
+                        const p = (String(u).split('?')[0] || '').toLowerCase();
+                        return allowExts.some(e => p.endsWith('.' + String(e).toLowerCase()));
+                    });
+                }
+                // 关键词排除：imageExclude 填 "logo,icon,thumb"，含这些词的 URL 全部丢掉
+                if (feed.imageExclude && String(feed.imageExclude).trim()) {
+                    const kws = String(feed.imageExclude).split(/[,，\s]+/).filter(Boolean).map(s => s.toLowerCase());
+                    images = images.filter(u => !kws.some(kw => String(u).toLowerCase().includes(kw)));
+                }
                 // N > 0 才截断；留空 = 不限制
                 if (Number.isFinite(imageMaxNum) && imageMaxNum > 0) images = images.slice(0, imageMaxNum);
                 if (images.length) row._images = images;
