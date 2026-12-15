@@ -128,6 +128,7 @@ async function generateFeed(feed) {
         maxItems = 50,
         language = 'zh-CN',
         proxy = false,
+        headers = null,
     } = feed;
 
     if (!id) throw new Error('缺少 feed id');
@@ -135,7 +136,7 @@ async function generateFeed(feed) {
     if (!rule) throw new Error('缺少提取规则 rule');
 
     // 1. 抓取网页
-    const html = await fetchPage(url, 0, proxy);
+    const html = await fetchPage(url, 0, proxy, { headers });
     console.log(`  抓取完成，源码长度: ${html.length} 字符`);
 
     // 2. 提取内容
@@ -168,6 +169,7 @@ async function generateFeed(feed) {
         tpl,
         baseUrl: url,
         videoEmbed: feed.videoEmbed === true,
+        mergeToDesc: feed.mergeToDesc === true,
     });
 
     // 4. 写入文件
@@ -384,21 +386,21 @@ ${failFeeds.length > 0 ? failFeeds.map(feed => `            <li class="feed-item
 // 抓取网页 - 最大程度模拟真实 Chrome 浏览器
 // 支持 proxy 参数：true 使用默认代理，字符串使用自定义代理
 // ============================================================
-function fetchPage(url, retryCount = 0, proxy = false) {
+function fetchPage(url, retryCount = 0, proxy = false, opts = {}) {
     if (proxy === 'puppeteer') {
-        return fetchWithPuppeteer(url);
+        return fetchWithPuppeteer(url, opts);
     }
     if (proxy) {
-        return fetchWithProxy(url, retryCount, proxy);
+        return fetchWithProxy(url, retryCount, proxy, opts.headers);
     }
-    return fetchDirect(url, retryCount);
+    return fetchDirect(url, retryCount, opts.headers);
 }
 
 // ============================================================
 // 浏览器渲染抓取 - 使用 Puppeteer 启动真实 Chromium
 // 能拿到 JS 渲染后的完整 HTML，和 F12 结果一致
 // ============================================================
-async function fetchWithPuppeteer(targetUrl) {
+async function fetchWithPuppeteer(targetUrl, opts = {}) {
     if (!puppeteer) {
         throw new Error('Puppeteer 未安装。请在 GitHub Actions 中添加 npm install puppeteer 步骤。');
     }
@@ -409,11 +411,57 @@ async function fetchWithPuppeteer(targetUrl) {
     try {
         browser = await puppeteer.launch({
             headless: 'new',
-            args: ['--no-sandbox', '--disable-setuid-sandbox'],
+            args: [
+                '--no-sandbox',
+                '--disable-setuid-sandbox',
+                // 隐藏自动化特征，降低被识别为爬虫的概率
+                '--disable-blink-features=AutomationControlled',
+                '--disable-features=IsolateOrigins,site-per-process',
+            ],
         });
 
         const page = await browser.newPage();
         await page.setViewport({ width: 1280, height: 800 });
+
+        // 伪装成真实 Chrome，避免默认的 HeadlessChrome UA 被直接拦
+        const realUA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36';
+        await page.setUserAgent((opts.headers && (opts.headers['User-Agent'] || opts.headers['user-agent'])) || realUA);
+
+        // 覆盖 navigator.webdriver，绕过最常见的自动化检测
+        await page.evaluateOnNewDocument(() => {
+            Object.defineProperty(navigator, 'webdriver', { get: () => undefined });
+            try { Object.defineProperty(navigator, 'languages', { get: () => ['zh-CN', 'zh', 'en-US', 'en'] }); } catch (e) {}
+            try { Object.defineProperty(navigator, 'plugins', { get: () => [1, 2, 3, 4, 5] }); } catch (e) {}
+        });
+
+        // 自定义请求头（Referer / Cookie / User-Agent 等），从 feed.headers 传入
+        if (opts.headers && Object.keys(opts.headers).length) {
+            const h = {};
+            for (const [k, v] of Object.entries(opts.headers)) {
+                if (v === undefined || v === null || v === '') continue;
+                h[k] = String(v);
+            }
+            if (Object.keys(h).length) {
+                await page.setExtraHTTPHeaders(h);
+                // Cookie 单独用 setCookie 设置更可靠（同时兼容 HEADERS 方式）
+                if (h.Cookie || h.cookie) {
+                    try {
+                        const cookieStr = h.Cookie || h.cookie;
+                        const domain = new URL(targetUrl).hostname;
+                        for (const pair of cookieStr.split(';')) {
+                            const idx = pair.indexOf('=');
+                            if (idx <= 0) continue;
+                            const name = pair.slice(0, idx).trim();
+                            const value = pair.slice(idx + 1).trim();
+                            if (!name) continue;
+                            await page.setCookie({ name, value, domain, path: '/', url: targetUrl });
+                        }
+                    } catch (e) {
+                        console.warn(`  [诊断] Cookie 设置失败: ${e.message}`);
+                    }
+                }
+            }
+        }
 
         // 导航并等待网络空闲（JS 执行完成）
         const response = await page.goto(targetUrl, {
@@ -451,7 +499,7 @@ async function fetchWithPuppeteer(targetUrl) {
 //   - "https://xxx.workers.dev/fetch?url=" → 使用 Worker 代理（返回 JSON { html })
 //   - "https://other-proxy/raw?url=" → 使用其他代理（直接返回 HTML）
 // ============================================================
-function fetchWithProxy(url, retryCount = 0, proxyConfig) {
+function fetchWithProxy(url, retryCount = 0, proxyConfig, customHeaders = null) {
     let proxyUrl;
     let isWorkerProxy = false;
 
@@ -463,7 +511,11 @@ function fetchWithProxy(url, retryCount = 0, proxyConfig) {
         proxyUrl = 'https://api.allorigins.win/raw?url=';
     }
 
-    const fullUrl = proxyUrl + encodeURIComponent(url);
+    let fullUrl = proxyUrl + encodeURIComponent(url);
+    // Worker 模式下，把自定义请求头（Referer/Cookie）编码进 headers 参数透传
+    if (isWorkerProxy && customHeaders && typeof customHeaders === 'object' && Object.keys(customHeaders).length) {
+        fullUrl += '&headers=' + encodeURIComponent(JSON.stringify(customHeaders));
+    }
 
     return new Promise((resolve, reject) => {
         const parsedUrl = new URL(fullUrl);
@@ -488,7 +540,7 @@ function fetchWithProxy(url, retryCount = 0, proxyConfig) {
                 if (retryCount < 2) {
                     console.log(`  (代理) HTTP ${res.statusCode}，${2 - retryCount} 秒后重试...`);
                     setTimeout(() => {
-                        fetchWithProxy(url, retryCount + 1, proxyConfig).then(resolve).catch(reject);
+                        fetchWithProxy(url, retryCount + 1, proxyConfig, customHeaders).then(resolve).catch(reject);
                     }, 2000);
                     return;
                 }
@@ -534,7 +586,7 @@ function fetchWithProxy(url, retryCount = 0, proxyConfig) {
             if (retryCount < 2) {
                 console.log(`  (代理) 请求失败: ${err.message}，${2 - retryCount} 秒后重试...`);
                 setTimeout(() => {
-                    fetchWithProxy(url, retryCount + 1, proxyConfig).then(resolve).catch(reject);
+                    fetchWithProxy(url, retryCount + 1, proxyConfig, customHeaders).then(resolve).catch(reject);
                 }, 2000);
             } else {
                 reject(err);
@@ -546,7 +598,7 @@ function fetchWithProxy(url, retryCount = 0, proxyConfig) {
             if (retryCount < 2) {
                 console.log(`  (代理) 请求超时，${2 - retryCount} 秒后重试...`);
                 setTimeout(() => {
-                    fetchWithProxy(url, retryCount + 1, proxyConfig).then(resolve).catch(reject);
+                    fetchWithProxy(url, retryCount + 1, proxyConfig, customHeaders).then(resolve).catch(reject);
                 }, 2000);
             } else {
                 reject(new Error('(代理) 请求超时'));
@@ -560,7 +612,7 @@ function fetchWithProxy(url, retryCount = 0, proxyConfig) {
 // ============================================================
 // 直接抓取网页
 // ============================================================
-function fetchDirect(url, retryCount = 0) {
+function fetchDirect(url, retryCount = 0, customHeaders = null) {
     return new Promise((resolve, reject) => {
         const parsedUrl = new URL(url);
         const client = parsedUrl.protocol === 'https:' ? https : http;
@@ -589,6 +641,13 @@ function fetchDirect(url, retryCount = 0) {
             },
             timeout: 30000,
         };
+        // 合并自定义请求头（覆盖默认值，如 Referer / Cookie / User-Agent）
+        if (customHeaders && typeof customHeaders === 'object') {
+            for (const [k, v] of Object.entries(customHeaders)) {
+                if (v === undefined || v === null || v === '') continue;
+                options.headers[k] = String(v);
+            }
+        }
 
         const req = client.request(options, (res) => {
             // 处理重定向
@@ -704,9 +763,12 @@ function extractWithRule(html, rule, options = {}) {
 
     // 2. 替换占位符
     //    转义后：{*} 变成 \{\*\}，{%} 变成 \{\%\}（%不被转义）
+    //    【重要】两个占位符都限制为"不跨越 >"，否则正则会跨标签借属性：
+    //    例如 <img src="{%}" alt="{*}" width="1200" height="1800" {*}>
+    //    旧实现会把前面 64x23 小图的 src 当成结果（alt 的通配吞掉了中间的 > 和后续标签）
     const regStr = escapedRule
-        .replace(/\\\{\\\*\\\}/g, '[\\s\\S]*?')   // {*} -> 非贪婪任意字符
-        .replace(/\\\{%\\\}/g, '([\\s\\S]*?)');   // {%} -> 捕获组（非贪婪）
+        .replace(/\\\{\\\*\\\}/g, '[^>]*?')       // {*} -> 同一标签内任意字符
+        .replace(/\\\{%\\\}/g, '([^>]*?)');       // {%} -> 同一标签内捕获组
 
     const regex = new RegExp(regStr, 'g');
     const results = [];
@@ -820,16 +882,16 @@ async function mapWithConcurrency(items, limit, fn) {
 }
 
 // 详情页抓取：绝不启动 Puppeteer（只取初始 HTML 里的 meta/jsonld，速度远快于渲染）
-function fetchDetailPage(targetUrl, proxyConfig) {
+function fetchDetailPage(targetUrl, proxyConfig, headers = null) {
     // proxy === 'puppeteer' 表示列表页用浏览器渲染，详情页仍走直连抓初始 HTML
     if (proxyConfig === 'puppeteer') {
-        return fetchDirect(targetUrl, 0);
+        return fetchDirect(targetUrl, 0, headers);
     }
     // 只有配置了真正的 HTTP 代理地址（http/https 开头）才走代理
     if (proxyConfig && typeof proxyConfig === 'string' && /^https?:\/\//.test(proxyConfig)) {
         return fetchWithProxy(targetUrl, 0, proxyConfig);
     }
-    return fetchDirect(targetUrl, 0);
+    return fetchDirect(targetUrl, 0, headers);
 }
 
 // 自动识别视频地址（无需用户写规则）：og:video → JSON-LD → <video>/<source>
@@ -1122,7 +1184,7 @@ async function enrichWithVideoLinks(rows, ctx) {
             if (!detailLink) return;
             let absUrl;
             try { absUrl = new URL(detailLink, url).href; } catch (e) { return; }
-            const detailHtml = await withTimeout(fetchDetailPage(absUrl, proxy), 15000, '详情页抓取超时');
+            const detailHtml = await withTimeout(fetchDetailPage(absUrl, proxy, feed.headers), 15000, '详情页抓取超时');
 
             // ---- 视频 ----
             let videos = [];
@@ -1289,7 +1351,7 @@ function guessImageMime(u) {
 // ============================================================
 // 构建 RSS XML
 // ============================================================
-function buildRssXml({ title, description, link, language, items, tpl, baseUrl, videoEmbed = false }) {
+function buildRssXml({ title, description, link, language, items, tpl, baseUrl, videoEmbed = false, mergeToDesc = false }) {
     const now = new Date().toUTCString();
 
     let xml = '<?xml version="1.0" encoding="UTF-8"?>\n';
@@ -1332,8 +1394,8 @@ function buildRssXml({ title, description, link, language, items, tpl, baseUrl, 
             videos.forEach(v => {
                 xml += `    <enclosure url="${escapeXml(v.video)}" type="${guessMime(v.video)}" />\n`;
             });
-            // 可选：在内容中内嵌 <video> 播放器（仅内嵌第一个）
-            if (videoEmbed && videos[0]) {
+            // 可选：在内容中内嵌 <video> 播放器（仅内嵌第一个）；合并模式下由 mergeToDesc 统一处理
+            if (videoEmbed && !mergeToDesc && videos[0]) {
                 itemContent += `\n<video src="${escapeXml(videos[0].video)}"${videos[0].poster ? ` poster="${escapeXml(videos[0].poster)}"` : ''} controls playsinline preload="metadata"></video>`;
             }
         }
@@ -1342,6 +1404,22 @@ function buildRssXml({ title, description, link, language, items, tpl, baseUrl, 
             images.forEach(img => {
                 xml += `    <enclosure url="${escapeXml(img)}" type="${guessImageMime(img)}" />\n`;
             });
+        }
+        // mergeToDesc：把二次抓取到的视频/图片自动并入 description（与第一次抓取的内容合在一起）
+        if (mergeToDesc) {
+            if (videos) {
+                videos.forEach(v => {
+                    if (itemContent.includes(v.video)) return; // 内容模板已用 {video} 令牌，避免重复
+                    itemContent += `\n<video src="${v.video}"${v.poster ? ` poster="${v.poster}"` : ''} controls playsinline preload="metadata"></video>`;
+                    itemContent += `\n<p><a href="${v.video}">▶ 播放/下载</a></p>`;
+                });
+            }
+            if (images) {
+                images.forEach(img => {
+                    if (itemContent.includes(img)) return; // 内容模板已用 {images}/{firstImage} 令牌，避免重复
+                    itemContent += `\n<img src="${img}" style="max-width:100%;margin:6px 0;border-radius:6px;" />`;
+                });
+            }
         }
         // description（内容）使用 CDATA，因为可能包含 HTML
         xml += `    <description><![CDATA[${escapeCdata(itemContent)}]]></description>\n`;
