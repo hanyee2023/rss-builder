@@ -392,66 +392,6 @@
       "videoEmbed": false,
       "deepExtractMax": 10,
       "imageMax": 4
-    },
-    {
-      "id": "xhot",
-      "name": "X-Hot",
-      "url": "https://video.xhotlist.com/videos/period/day",
-      "description": "X-Hot",
-      "rule": "<a class=\"video-card\" href=\"{%}\">\n    <span class=\"thumb\">\n                    <img src=\"{%}\" alt=\"{%}\" loading=\"lazy\" decoding=\"async\">",
-      "options": {
-        "stripHtml": true,
-        "decodeEntities": true,
-        "trimContent": true
-      },
-      "tpl": {
-        "title": "{%3}",
-        "link": "https://xhotvideo.com{%1}",
-        "content": "<img src=\"{%2}\" width=\"240\">"
-      },
-      "maxItems": 20,
-      "updateInterval": "daily",
-      "proxy": "puppeteer",
-      "videoExtract": true,
-      "videoOn": true,
-      "imageOn": true,
-      "videoUrlTpl": "",
-      "videoRule": "<source src=\"{%}\" type=\"video/mp4\">",
-      "imageRule": "",
-      "videoSelect": "first",
-      "videoEmbed": false,
-      "deepExtractMax": 20,
-      "skipIntro": 0
-    },
-    {
-      "id": "91short",
-      "name": "91Short",
-      "url": "https://box.bffbffln.cc/melonshort",
-      "description": "",
-      "rule": "<article class=\"video-card\" data-id=\"{*}\"><a class=\"video-card-link\" href=\"{%}\" title=\"{%}\">",
-      "options": {
-        "stripHtml": true,
-        "decodeEntities": true,
-        "trimContent": true
-      },
-      "tpl": {
-        "title": "{%2}",
-        "link": "https://box.bffbffln.cc{%1}",
-        "content": "{%3}"
-      },
-      "maxItems": 20,
-      "updateInterval": "daily",
-      "proxy": "puppeteer",
-      "videoExtract": true,
-      "videoOn": true,
-      "imageOn": true,
-      "videoUrlTpl": "",
-      "videoRule": "<li class=\"swiper-slide dx-sv-slide swiper-slide-active is-video-ready\" data-id=\"{*}\" data-index=\"0\" data-url=\"{%}\" data-poster=\"{*}\" data-cate-name=\"{*}\" data-cate-id=\"{*}\" {*}>\n    <article class=\"dx-sv-card\">\n      {*}\n    </article>\n  </li>",
-      "imageRule": "",
-      "videoSelect": "first",
-      "videoEmbed": false,
-      "deepExtractMax": 20,
-      "skipIntro": 0
     }
   ]
 }
