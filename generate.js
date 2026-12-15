@@ -754,6 +754,9 @@ function extractWithRule(html, rule, options = {}) {
         stripHtml = true,
         decodeEntities = true,
         trimContent = true,
+        // strict=true：占位符不跨越 '>'，用于图片规则，防止跨标签"借属性"抓到缩略图
+        // 默认 false：内容规则常需要跨标签（如 <a>{*}<h2>...</h2>），保持宽松
+        strict = false,
     } = options;
 
     // 将规则转换为正则表达式
@@ -763,12 +766,13 @@ function extractWithRule(html, rule, options = {}) {
 
     // 2. 替换占位符
     //    转义后：{*} 变成 \{\*\}，{%} 变成 \{\%\}（%不被转义）
-    //    【重要】两个占位符都限制为"不跨越 >"，否则正则会跨标签借属性：
-    //    例如 <img src="{%}" alt="{*}" width="1200" height="1800" {*}>
-    //    旧实现会把前面 64x23 小图的 src 当成结果（alt 的通配吞掉了中间的 > 和后续标签）
+    //    strict=true（图片规则）：不跨越 '>'，避免从相邻标签借属性抓到缩略图
+    //    strict=false（内容规则）：允许跨标签，兼容 <a>{*}<h2>{%}</h2> 这类写法
+    const anyStr = strict ? '[^>]*?' : '[\\s\\S]*?';
+    const capStr = strict ? '([^>]*?)' : '([\\s\\S]*?)';
     const regStr = escapedRule
-        .replace(/\\\{\\\*\\\}/g, '[^>]*?')       // {*} -> 同一标签内任意字符
-        .replace(/\\\{%\\\}/g, '([^>]*?)');       // {%} -> 同一标签内捕获组
+        .replace(/\\\{\\\*\\\}/g, anyStr)
+        .replace(/\\\{%\\\}/g, capStr);
 
     const regex = new RegExp(regStr, 'g');
     const results = [];
@@ -1280,7 +1284,8 @@ async function enrichWithVideoLinks(rows, ctx) {
                     // 后缀模式：imageRule 填 "jpg/png" 之类，通篇扫描
                     images = extractUrlsByExt(detailHtml, imageExts, 300);
                 } else if (feed.imageRule && feed.imageRule.trim()) {
-                    const ir = extractWithRule(detailHtml, feed.imageRule, options);
+                    // 图片规则必须严格：不允许 {*} 跨标签去"借"后面大图的 width/height
+                    const ir = extractWithRule(detailHtml, feed.imageRule, { ...options, strict: true });
                     images = ir.map(r => r[0]).filter(Boolean);
                     // 规则没命中 → 自动兜底扫描图片后缀（排除图标/logo 这类噪声）
                     if (!images.length) {

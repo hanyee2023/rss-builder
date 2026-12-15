@@ -795,7 +795,7 @@
     }
 
     function extractWithRule(html, rule, options = {}) {
-        const { stripHtml = true, decodeEntities = true, trimContent = true } = options;
+        const { stripHtml = true, decodeEntities = true, trimContent = true, strict = false } = options;
 
         // 安全限制：HTML 太大时截断处理
         const MAX_HTML_SIZE = 500000; // 500KB
@@ -808,10 +808,12 @@
         let escapedRule = rule
             .replace(/[-\/\\^$*+.?()|[\]{}]/g, '\\$&');
 
-        // {*} 和 {%} 都不跨越 '>'，防止跨标签借属性导致误提取小图/缩略图
+        // 内容规则默认允许跨标签；strict=true 时（图片规则）不跨越 '>'
+        const anyStr = strict ? '[^>]*?' : '[\\s\\S]*?';
+        const capStr = strict ? '([^>]*?)' : '([\\s\\S]*?)';
         const regStr = escapedRule
-            .replace(/\\\{\\\*\\\}/g, '[^>]*?')
-            .replace(/\\\{%\\\}/g, '([^>]*?)');
+            .replace(/\\\{\\\*\\\}/g, anyStr)
+            .replace(/\\\{%\\\}/g, capStr);
 
         // 安全限制：规则太长时拒绝执行
         if (regStr.length > 10000) {
