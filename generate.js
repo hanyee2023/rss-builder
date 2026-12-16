@@ -1316,6 +1316,9 @@ async function enrichWithVideoLinks(rows, ctx) {
                 }
                 // N > 0 才截断；留空 = 不限制
                 if (Number.isFinite(imageMaxNum) && imageMaxNum > 0) images = images.slice(0, imageMaxNum);
+                // 跳过前 N 张：先按 imageMax 取前 N 张，再丢弃开头几张（8 张 - 跳过 2 张 = 6 张）
+                const imageSkipNum = parseInt(String(feed.imageSkip || 0), 10);
+                if (Number.isFinite(imageSkipNum) && imageSkipNum > 0) images = images.slice(imageSkipNum);
                 if (images.length) row._images = images;
             }
 
