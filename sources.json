@@ -202,41 +202,6 @@
       "deepExtractMax": 15,
       "skipIntro": 26
     },
-    {
-      "id": "xfree",
-      "name": "XFREE",
-      "url": "https://www.xfree.com/gay",
-      "description": "short",
-      "rule": "<div class=\"wall__item\" data-v-62a3619c=\"\" data-v-75be6df6=\"\"><a href=\"{%}\" class=\"wall__item__media\" data-v-62a3619c=\"\"><img data-type=\"poster\" alt=\"{%}\" id=\"{*}\" src=\"{%}\" srcset=\"{*}\" data-v-62a3619c=\"\">",
-      "options": {
-        "stripHtml": true,
-        "decodeEntities": true,
-        "trimContent": true
-      },
-      "tpl": {
-        "title": "{%2}",
-        "link": "https://www.xfree.com{%1}",
-        "content": "<img src=\"{%3}\" width=\"100%\">"
-      },
-      "maxItems": 20,
-      "updateInterval": "12h",
-      "proxy": "https://rss-builder-proxy.hanyee2021.workers.dev/fetch?url=",
-      "videoExtract": true,
-      "videoOn": true,
-      "imageOn": false,
-      "videoUrlTpl": "",
-      "videoRule": "<video playsinline=\"\" webkit-playsinline=\"\" {*}\" src=\"{%}\" style=\"{*}\"></video>",
-      "imageRule": "",
-      "imageSkip": 0,
-      "imageExtAllow": "",
-      "imageExclude": "",
-      "videoSelect": "first",
-      "videoEmbed": false,
-      "mergeToDesc": true,
-      "deepExtractMax": 8,
-      "skipIntro": 0,
-      "headers": null
-    },
      {
       "id": "xiannvshe",
       "name": "仙女社",
