@@ -125,32 +125,39 @@
       "proxy": "puppeteer"
     },
     {
-      "id": "xiaolan",
-      "name": "小蓝视频",
-      "url": "https://djj3c583.top:51000/list/69",
-      "description": "网络收集",
-      "rule": "<div class=\"card\">\n        <a href=\"/view/{*}\" target=\"_blank\">\n          <div class=\"thumb\">\n            <img data-src=\"https://rbtp.woikimage.com/contents/videos_screenshots/{%}/{%}/320x180/{%}.jpg\" class=\"\" alt=\"\" src=\"{*}\">\n            <span class=\"time\">{*}</span>\n          </div>\n          <p>{%}</p>\n        </a>\n      </div>",
+      "id": "xclyp",
+      "name": "Xclyp",
+      "url": "https://xclyp.com/feed.xml",
+      "description": "排行",
+      "rule": "&lt;item&gt;\n      &lt;title&gt;{%}&lt;/title&gt;\n      &lt;link&gt;{%}&lt;/link&gt;\n      &lt;guid isPermaLink=\"true\"&gt;{*}&lt;/guid&gt;\n      &lt;description&gt;{*}&lt;/description&gt;\n      &lt;pubDate&gt;{*}&lt;/pubDate&gt;\n      &lt;media:thumbnail url=\"{%}\"/&gt;\n    &lt;/item&gt;",
       "options": {
         "stripHtml": true,
         "decodeEntities": true,
         "trimContent": true
       },
       "tpl": {
-        "title": "{%4}",
-        "link": "https://m2.kdamao.com/hls/contents/videos/{%1}/{%2}/{%2}.mp4/index.m3u8",
-        "content": "视频地址：https://m2.kdamao.com/hls/contents/videos/{%1}/{%2}/{%2}.mp4/index.m3u8\n<br>\n<img src=\"https://rbtp.woikimage.com/contents/videos_screenshots/{%1}/{%2}/320x180/{%3}.jpg\" width=\"100%\">"
+        "title": "{%1}",
+        "link": "{%2}",
+        "content": "<img src=\"{%3}\" width=\"100%\">"
       },
-      "maxItems": 10,
+      "maxItems": 20,
       "updateInterval": "daily",
       "proxy": "puppeteer",
-      "videoExtract": false,
+      "videoExtract": true,
+      "videoOn": true,
+      "imageOn": false,
       "videoUrlTpl": "",
-      "videoRule": "",
+      "videoRule": "<video playsinline=\"\" {*} poster=\"{*}\" class=\"block bg-black\" data-mp4=\"{*}\" src=\"{%}\">\n                    {*}\n                </video>",
       "imageRule": "",
+      "imageSkip": 0,
+      "imageExtAllow": "",
+      "imageExclude": "",
       "videoSelect": "first",
       "videoEmbed": false,
-      "deepExtractMax": 10,
-      "imageMax": 0
+      "mergeToDesc": true,
+      "deepExtractMax": 20,
+      "skipIntro": 0,
+      "headers": null
     },
     {
       "id": "meirentuku",
